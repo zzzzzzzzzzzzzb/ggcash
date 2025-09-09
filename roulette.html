@@ -1,0 +1,605 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>💥 GGROULETTE — Fake Money 💸</title>
+  <style>
+    :root{
+      --bg:#07061A;
+      --panel:#0E0C2A;
+      --accent:#24E1FF;
+      --accent2:#FF00E6;
+      --win:#00FFA3;
+      --lose:#FF3B3B;
+      --gold:#FFD54A;
+      --white:#F3F6FF;
+      --muted:#9AA0B7;
+      --shadow:0 10px 30px rgba(0,0,0,.45), inset 0 0 40px rgba(255,255,255,.02);
+      --glow:0 0 12px var(--accent), 0 0 30px rgba(36,225,255,.5);
+      --glow2:0 0 12px var(--accent2), 0 0 30px rgba(255,0,230,.45);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; background: radial-gradient(1200px 800px at 30% -10%, #11103A 0%, var(--bg) 45%, #040312 100%);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      color:var(--white); letter-spacing:.2px; overflow-x:hidden;
+    }
+    .wrap{max-width:1200px;margin:28px auto;padding:16px}
+    header{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:16px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand h1{margin:0;font-size:24px; font-weight:800; text-transform:uppercase; letter-spacing:2px;}
+    .badge{padding:6px 10px;border-radius:999px;background:linear-gradient(90deg,var(--accent2),var(--accent));box-shadow:var(--glow2);font-size:12px;font-weight:700}
+    .panel{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(0,0,0,.15)); border:1px solid rgba(255,255,255,.08); border-radius:18px; box-shadow: var(--shadow);}
+    .grid{display:grid;grid-template-columns: 360px 1fr; gap:16px}
+
+
+    /* Wheel panel */
+    .wheel-panel{position:relative; padding:16px}
+    .wheel-wrap{display:grid; place-items:center; padding:8px}
+    canvas#wheel{width:320px; height:320px; filter: drop-shadow(0 20px 40px rgba(0,0,0,.5));}
+    .needle{position:absolute; top:14px; left:50%; transform:translateX(-50%); width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent; border-bottom:26px solid var(--gold); filter: drop-shadow(0 6px 12px rgba(0,0,0,.6));}
+    .spinbar{display:flex; gap:10px; align-items:center; justify-content:center; margin-top:10px}
+    .btn{cursor:pointer; padding:12px 16px; border-radius:12px; border:none; font-weight:800; text-transform:uppercase; letter-spacing:1px; transition:transform .08s ease, filter .2s ease; backdrop-filter: blur(6px);}
+    .btn:active{transform:translateY(1px) scale(.98)}
+    .btn-primary{background:linear-gradient(90deg,var(--accent),#6CFFEE); color:#001018; box-shadow:var(--glow)}
+    .btn-danger{background:linear-gradient(90deg,#FF5B5B,#FF00B8); color:#1A0015; box-shadow:var(--glow2)}
+    .btn-ghost{background:rgba(255,255,255,.06); color:var(--white); border:1px solid rgba(255,255,255,.12)}
+    .info{display:flex; align-items:center; gap:10px; font-weight:700;}
+
+
+    /* HUD */
+    .hud{display:flex; gap:12px; align-items:center; justify-content:space-between; padding:12px;}
+    .meter{display:flex; gap:8px; align-items:center}
+    .pill{padding:8px 12px; border-radius:10px; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); font-weight:800}
+    .pill.win{color:#002816; background: rgba(0,255,163,.2); border-color: rgba(0,255,163,.35)}
+    .pill.lose{color:#2E0000; background: rgba(255,60,60,.22); border-color: rgba(255,60,60,.32)}
+
+
+    /* Table */
+    .table-panel{padding:12px}
+    .table{display:grid; grid-template-columns: repeat(12, 1fr); gap:6px; padding:12px; background: radial-gradient(800px 400px at 20% 0%, rgba(255,255,255,.05), rgba(255,255,255,.02)); border-radius:14px; border:1px solid rgba(255,255,255,.08)}
+    .cell{position:relative; user-select:none; display:grid; place-items:center; padding:10px 6px; min-height:42px; border-radius:10px; border:1px solid rgba(255,255,255,.1); font-weight:900; cursor:pointer; transition:transform .06s ease, box-shadow .2s ease, background .2s ease}
+    .cell:hover{box-shadow:0 0 0 2px rgba(255,255,255,.22) inset}
+    .cell.red{background:linear-gradient(180deg,#4A0012,#9E002D);}
+    .cell.black{background:linear-gradient(180deg,#0A0A0A,#232323)}
+    .cell.zero{grid-row: span 3; background:linear-gradient(180deg,#004D3A,#00AA7D);}
+    .cell.meta{background:linear-gradient(180deg,#1D0E3A,#3B1B7A)}
+    .cell.selected{outline:2px solid var(--gold); box-shadow:0 0 22px rgba(255,213,74,.4)}
+    .chip{position:absolute; bottom:-8px; right:-8px; background: radial-gradient(circle at 30% 30%, #fff, #ddd); color:#111; border-radius:999px; width:28px;height:28px; display:grid; place-items:center; border:3px solid var(--gold); font-size:12px; box-shadow: 0 6px 18px rgba(0,0,0,.5)}
+
+
+    /* Chips & actions */
+    .actions{display:flex; gap:12px; align-items:center; flex-wrap:wrap; padding:12px}
+    .chip-btn{padding:10px 12px; border-radius:999px; border:2px dashed rgba(255,255,255,.2); background:rgba(255,255,255,.06); font-weight:900; cursor:pointer}
+    .chip-btn.active{border-style:solid; border-color: var(--gold); box-shadow:0 0 16px rgba(255,213,74,.5)}
+
+
+    /* Toasts */
+    .toast{position:fixed; right:16px; bottom:16px; max-width:340px; background:rgba(0,0,0,.7); border:1px solid rgba(255,255,255,.18); padding:14px 16px; border-radius:14px; box-shadow:var(--shadow); backdrop-filter: blur(6px);}
+
+
+    /* Confetti */
+    #confetti{position:fixed; inset:0; pointer-events:none}
+
+
+    /* Mobile */
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr}
+      canvas#wheel{width:280px;height:280px}
+    }
+  
+    /* --- MONEY RAIN EFFECT --- */
+    .money-rain {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 9999;
+    }
+    .bill {
+      position: absolute;
+      width: 80px;
+      height: 40px;
+      background: linear-gradient(135deg, #00ff88, #006644);
+      border: 2px solid #004422;
+      border-radius: 5px;
+      color: #fff;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fall linear forwards;
+    }
+    @keyframes fall {
+      from { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+      to { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+</style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <span class="badge">FAKE MONEY ONLY</span>
+        <h1>GGROULETTE</h1>
+      </div>
+      <div class="meter">
+        <div class="pill" id="bank">Bank: $<span id="bankVal">—</span></div>
+        <div class="pill" id="last">Last: <span id="lastVal">—</span></div>
+        <button class="btn btn-ghost" id="sfxBtn">🔊 Enable SFX</button>
+        <button class="btn btn-ghost" id="cloudBtn">🔥 Connect Cloud Save</button>
+        <button class="btn btn-ghost" id="toggleAuto">Auto Top-Up: ON</button>
+        <button class="btn btn-danger" id="manualTopUp" style="display:none">💵 Top Up $2000</button>
+      </div>
+    </header>
+
+
+    <div class="grid">
+      <div class="panel wheel-panel">
+        <div class="wheel-wrap">
+          <div class="needle"></div>
+          <canvas id="wheel" width="640" height="640"></canvas>
+        </div>
+        <div class="spinbar">
+          <button class="btn btn-primary" id="spinBtn">SPIN ✨</button>
+          <div class="info">Bet: $<span id="betTotal">0</span></div>
+        </div>
+      </div>
+
+
+      <div class="panel table-panel">
+        <div class="actions">
+          <div style="font-weight:800">Chips:</div>
+          <button class="chip-btn active" data-chip="1">$1</button>
+          <button class="chip-btn" data-chip="5">$5</button>
+          <button class="chip-btn" data-chip="25">$25</button>
+          <button class="chip-btn" data-chip="100">$100</button>
+          <button class="chip-btn" data-chip="500">$500</button>
+          <button class="chip-btn" data-chip="1000">$1k</button>
+          <button class="chip-btn" data-chip="5000">$5k</button>
+          <button class="chip-btn" data-chip="10000">$10k</button>
+          <button class="chip-btn" data-chip="all">ALL-IN</button>
+          <div style="flex:1"></div>
+          <button class="btn btn-ghost" id="clearBtn">Clear Bets</button>
+        </div>
+        <div class="table" id="table"></div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="toast" id="toast" style="display:none"></div>
+
+
+  <script>
+    // --- GAME STATE ---
+    const state = {
+      bank: 2000,
+      minAutoTop: 100,
+      topUpAmount: 2000,
+      bets: {},
+      chip: 1,
+      lastChip: 1,
+      spinning: false,
+      sfxEnabled: false,
+    };
+
+
+    const STORAGE_KEY = 'neonRouletteBankV2';
+
+
+    // Wheel layout (European single zero)
+    const wheelOrder = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+    const redNums = new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+
+
+    // --- UTIL ---
+    const $ = (sel, root=document) => root.querySelector(sel);
+    const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+    const fmt = n => Number(n).toLocaleString(undefined, {maximumFractionDigits:0});
+
+
+    function toast(msg){
+      const t = $('#toast');
+      t.innerHTML = msg;
+      t.style.display = 'block';
+      t.style.opacity = '1';
+      setTimeout(()=>{t.style.opacity='0'; setTimeout(()=>t.style.display='none',300)}, 2400);
+    }
+
+
+    function updateHUD(){
+      $('#bankVal').textContent = fmt(state.bank);
+      $('#betTotal').textContent = fmt(totalBet());
+      persist();
+    }
+
+
+    function totalBet(){
+      return Object.values(state.bets).reduce((a,b)=>a+b,0);
+    }
+
+
+    function flashPill(id, cls){
+      const el = $(id);
+      el.classList.add(cls);
+      setTimeout(()=>el.classList.remove(cls), 800);
+    }
+
+
+    // --- AUDIO ---
+    let actx, master;
+    function initAudio(){
+      if(state.sfxEnabled) return;
+      actx = new (window.AudioContext||window.webkitAudioContext)();
+      master = actx.createGain(); master.gain.value = .2; master.connect(actx.destination);
+      state.sfxEnabled = true; toast('SFX enabled');
+    }
+    function beep(freq=440, dur=0.12){ if(!state.sfxEnabled) return; const o=actx.createOscillator(); const g=actx.createGain(); o.frequency.value=freq; o.type='square'; g.gain.value=.0001; o.connect(g); g.connect(master); o.start(); g.gain.exponentialRampToValueAtTime(.1, actx.currentTime+.01); g.gain.exponentialRampToValueAtTime(.0001, actx.currentTime+dur); o.stop(actx.currentTime+dur+.02); }
+    function coin(){beep(880,.08); setTimeout(()=>beep(660,.08),60)}
+    function win(){beep(740,.12); setTimeout(()=>beep(880,.14),120); setTimeout(()=>beep(1040,.16),260)}
+    function lose(){beep(180,.16); setTimeout(()=>beep(120,.2),120)}
+
+
+    // --- CONFETTI ---
+    const confetti = $('#confetti'); const cx = confetti.getContext('2d');
+    let confettiBits=[];
+    function blastConfetti(){
+      const w = confetti.width = innerWidth; const h = confetti.height = innerHeight;
+      confettiBits = Array.from({length: 160}, () => ({
+        x: Math.random()*w, y: -20, dy: 2+Math.random()*6, s: 6+Math.random()*10, r: Math.random()*Math.PI,
+        dr: (Math.random()-.5)*.4, life: 120+Math.random()*60
+      }));
+      (function anim(){
+        cx.clearRect(0,0,w,h);
+        confettiBits.forEach(p=>{
+          p.y+=p.dy; p.r+=p.dr; p.life--; cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r);
+          cx.fillStyle = `hsl(${(p.x+p.y)%360},100%,60%)`; cx.fillRect(-p.s/2,-p.s/2,p.s,p.s); cx.restore();
+        });
+        confettiBits = confettiBits.filter(p=>p.life>0 && p.y<h+20);
+        if(confettiBits.length) requestAnimationFrame(anim);
+      })();
+    }
+
+
+    // --- WHEEL RENDER ---
+    const wheel = $('#wheel'); const ctx = wheel.getContext('2d');
+    let currentAngle = -Math.PI/2; // needle at top
+    const seg = 2*Math.PI / wheelOrder.length;
+
+
+    function drawWheel(){
+      const R = wheel.width/2; ctx.clearRect(0,0,wheel.width,wheel.height); ctx.save(); ctx.translate(R,R); ctx.rotate(currentAngle);
+      for(let i=0;i<wheelOrder.length;i++){
+        const n = wheelOrder[i]; const a0 = i*seg, a1 = a0+seg;
+        ctx.beginPath(); ctx.moveTo(0,0); ctx.arc(0,0,R-16,a0,a1); ctx.closePath();
+        ctx.fillStyle = n===0? '#00C78E' : (redNums.has(n)? '#D0112B' : '#0D0D0D');
+        ctx.fill(); ctx.strokeStyle='rgba(255,255,255,.15)'; ctx.lineWidth=2; ctx.stroke();
+        ctx.save(); const ta = (a0+a1)/2; ctx.rotate(ta); ctx.translate(R-50,0); ctx.rotate(Math.PI/2);
+        ctx.fillStyle='#fff'; ctx.font='bold 22px system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.shadowColor='rgba(255,255,255,.25)'; ctx.shadowBlur=6; ctx.fillText(n.toString(),0,0); ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(0,0,70,0,Math.PI*2); ctx.closePath();
+      const grad = ctx.createRadialGradient(0,0,10,0,0,70); grad.addColorStop(0,'#222'); grad.addColorStop(1,'#666');
+      ctx.fillStyle=grad; ctx.fill(); ctx.lineWidth=6; ctx.strokeStyle='#FFD54A'; ctx.stroke();
+      ctx.restore();
+    }
+
+
+    drawWheel();
+
+
+    function spinTo(number){
+      const index = wheelOrder.indexOf(number);
+      const targetAngle = -Math.PI/2 - (index+0.5)*seg; // center under needle
+      const current = currentAngle % (2*Math.PI);
+      const extra = Math.PI*6 + (targetAngle - current);
+      const duration = 4000 + Math.random()*800;
+      const start = performance.now();
+      state.spinning = true; $('#spinBtn').disabled = true;
+
+
+      (function anim(now){
+        const t = Math.min(1, (now-start)/duration);
+        const eased = 1 - Math.pow(1-t, 5);
+        currentAngle = current + eased*extra;
+        drawWheel();
+        if(t<1) requestAnimationFrame(anim); else { state.spinning=false; $('#spinBtn').disabled=false; resolveSpin(number); }
+      })(performance.now());
+    }
+
+
+    // --- TABLE SETUP ---
+    const table = $('#table');
+    function makeCell(label, key, cls=''){
+      const div = document.createElement('div');
+      div.className = `cell ${cls}`; div.dataset.key = key; div.innerHTML = `<span>${label}</span>`;
+      div.addEventListener('click', ()=>{
+        if(state.spinning) return;
+        let wager = 0;
+        if(state.chip === 'all'){
+          if(state.bank <= 0){ toast('No funds to go all-in!'); return; }
+          wager = state.bank; // dump everything on this single spot
+          state.bank = 0;
+          deactivateAllIn();
+        } else {
+          if(state.bank < state.chip){ toast('Not enough funds!'); return; }
+          wager = state.chip;
+          state.bank -= wager;
+        }
+        coin();
+        state.bets[key] = (state.bets[key]||0) + wager;
+        updateBetBadge(div, state.bets[key]);
+        updateHUD();
+      });
+      return div;
+    }
+    function updateBetBadge(cell, amt){
+      let b = cell.querySelector('.chip');
+      if(!b){ b = document.createElement('div'); b.className='chip'; cell.appendChild(b); }
+      b.textContent = amt>=1000? `$${(amt/1000)}k` : amt;
+      cell.classList.add('selected');
+    }
+
+
+    function buildTable(){
+      table.innerHTML = '';
+      const zero = makeCell('0','n:0','zero'); zero.style.gridRow='1 / span 3'; zero.style.gridColumn='1'; table.appendChild(zero);
+      for(let c=0;c<12;c++){
+        for(let r=0;r<3;r++){
+          const num = c*3 + (3-r);
+          const isRed = redNums.has(num);
+          const cell = makeCell(num, `n:${num}`, isRed? 'red':'black');
+          cell.style.gridColumn = (c+2);
+          cell.style.gridRow = (r+1);
+          table.appendChild(cell);
+        }
+      }
+      for(let i=0;i<3;i++){
+        const cell = makeCell('2:1', `col:${i}`, 'meta');
+        cell.style.gridColumn = '14';
+        cell.style.gridRow = (i+1);
+        table.appendChild(cell);
+      }
+      const dozLabels = ['1st 12','2nd 12','3rd 12'];
+      for(let i=0;i<3;i++){
+        const cell = makeCell(dozLabels[i], `doz:${i}`, 'meta');
+        cell.style.gridColumn = (2 + i*4) + ' / span 4';
+        cell.style.gridRow = '4';
+        table.appendChild(cell);
+      }
+      const metas = [
+        ['1-18','low'], ['EVEN','even'], ['RED','red'], ['BLACK','black'], ['ODD','odd'], ['19-36','high']
+      ];
+      metas.forEach((m,i)=>{
+        const cell = makeCell(m[0], `meta:${m[1]}`, m[1]==='red'?'red': m[1]==='black'?'black':'meta');
+        cell.style.gridColumn = (2 + i*2) + ' / span 2';
+        cell.style.gridRow = '5';
+        table.appendChild(cell);
+      });
+    }
+
+
+    buildTable();
+
+
+    // --- PAYOUTS ---
+    function resolveSpin(winning){
+      let winAmt = 0;
+      for(const [key, amt] of Object.entries(state.bets)){
+        const [type, val] = key.split(':');
+        let won = false; let payout = 0;
+        if(type==='n'){
+          if(Number(val)===winning){ won=true; payout = amt * 35; }
+        } else if(type==='meta'){
+          if(val==='red' && redNums.has(winning)) won=true;
+          if(val==='black' && !redNums.has(winning) && winning!==0) won=true;
+          if(val==='even' && winning!==0 && winning%2===0) won=true;
+          if(val==='odd' && winning%2===1) won=true;
+          if(val==='low' && winning>=1 && winning<=18) won=true;
+          if(val==='high' && winning>=19 && winning<=36) won=true;
+          if(won) payout = amt * 1;
+        } else if(type==='doz'){
+          const i = Number(val);
+          const start = i*12 + 1; const end = start+11;
+          if(winning>=start && winning<=end) { won=true; payout = amt * 2; }
+        } else if(type==='col'){
+          const i = Number(val);
+          if(winning!==0 && (winning-1)%3 === i){ won=true; payout = amt * 2; }
+        }
+        if(won){ winAmt += payout + amt; }
+      }
+
+
+      state.bank += winAmt;
+      $('#lastVal').textContent = winAmt>0? `+$${fmt(winAmt)}` : winAmt===0? '$0' : `-$${fmt(-winAmt)}`;
+      flashPill('#last', winAmt>0?'win':'lose');
+
+
+      if(winAmt>0){ win(); blastConfetti(); toast(`<b>HIT!</b> ${winning} pays $${fmt(winAmt)} 🥳`); }
+      else { lose(); toast(`Landed on ${winning}. Better luck next! 😵‍💫`); }
+
+
+      // auto top-up only AFTER spin if bank is too low
+      if(state.autoTopUp === true && state.bank < state.minAutoTop){
+        state.bank += state.topUpAmount;
+        toast(`Auto top-up: +$${fmt(state.topUpAmount)} 💸`);
+        moneyRain();
+        flashPill('#bank', 'win');
+      }
+
+
+      state.bets = {};
+      $$('.cell.selected').forEach(c=>{ c.classList.remove('selected'); c.querySelector('.chip')?.remove(); });
+      updateHUD();
+    }
+
+
+    function randomOutcome(){
+      const idx = Math.floor(Math.random()*wheelOrder.length);
+      return wheelOrder[idx];
+    }
+
+
+    // --- PERSISTENCE (LocalStorage + optional Firebase) ---
+    function lsLoad(){
+      const v = Number(localStorage.getItem(STORAGE_KEY));
+      if(Number.isFinite(v) && v>=0){ state.bank = v; }
+    }
+    function lsSave(){ localStorage.setItem(STORAGE_KEY, String(state.bank)); }
+
+
+    let fb = { enabled:false, app:null, db:null, auth:null, uid:null };
+    async function persist(){
+      lsSave();
+      if(fb.enabled && fb.uid){
+        try{
+          const { setDoc, doc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+          await setDoc(doc(fb.db, 'rouletteBanks', fb.uid), { bank: state.bank, ts: Date.now() });
+        }catch(e){ console.warn('Cloud save failed', e); }
+      }
+    }
+
+
+    async function connectCloud(){
+      try{
+        const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+        const { getAuth, signInAnonymously, onAuthStateChanged } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
+        const { getFirestore, doc, getDoc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+
+
+        // TODO: Fill these with your Firebase project settings
+        const firebaseConfig = {
+          apiKey: 'YOUR_API_KEY',
+          authDomain: 'YOUR_PROJECT.firebaseapp.com',
+          projectId: 'YOUR_PROJECT_ID',
+          storageBucket: 'YOUR_PROJECT.appspot.com',
+          messagingSenderId: 'YOUR_SENDER_ID',
+          appId: 'YOUR_APP_ID'
+        };
+        if(firebaseConfig.apiKey === 'YOUR_API_KEY'){
+          toast('Add your Firebase config in the code to enable Cloud Save.');
+          return;
+        }
+        fb.app = initializeApp(firebaseConfig);
+        fb.auth = getAuth(fb.app);
+        fb.db = getFirestore(fb.app);
+        await signInAnonymously(fb.auth);
+        onAuthStateChanged(fb.auth, async (user)=>{
+          if(user){
+            fb.uid = user.uid; fb.enabled = true; $('#cloudBtn').textContent = '✅ Cloud Save Connected';
+            try{
+              const snap = await getDoc(doc(fb.db, 'rouletteBanks', fb.uid));
+              if(snap.exists()){
+                const data = snap.data();
+                if(typeof data.bank === 'number') state.bank = data.bank;
+                updateHUD();
+                toast('Synced bank from cloud');
+              } else {
+                persist(); // create initial doc
+              }
+            }catch(e){ console.warn(e); }
+          }
+        });
+      }catch(e){ console.warn(e); toast('Cloud save unavailable.'); }
+    }
+
+
+    // --- EVENTS ---
+    $('#spinBtn').addEventListener('click', ()=>{
+      if(state.spinning) return;
+      const bet = totalBet();
+      if(bet<=0){ toast('Place a bet first!'); return; }
+      spinTo(randomOutcome());
+    });
+
+
+    $('#clearBtn').addEventListener('click', ()=>{
+      if(state.spinning) return;
+      const t = totalBet();
+      state.bank += t; state.bets={};
+      $$('.cell.selected').forEach(c=>{ c.classList.remove('selected'); c.querySelector('.chip')?.remove(); });
+      updateHUD(); toast('Bets cleared');
+    });
+
+
+    $('#sfxBtn').addEventListener('click', ()=>{ initAudio(); });
+    $('#cloudBtn').addEventListener('click', ()=>{ connectCloud(); });
+
+
+    function deactivateAllIn(){
+      const btn = document.querySelector('.chip-btn[data-chip="all"]');
+      if(btn){ btn.classList.remove('active'); }
+      state.chip = state.lastChip;
+      document.querySelector(`.chip-btn[data-chip="${state.chip}"]`)?.classList.add('active');
+    }
+
+
+    $$('.chip-btn').forEach(btn=>btn.addEventListener('click', ()=>{
+      $$('.chip-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      const val = btn.dataset.chip;
+      if(val === 'all'){ state.lastChip = state.lastChip || 1; state.chip = 'all'; toast('ALL-IN mode: next click dumps your whole bank on one spot.'); }
+      else { state.lastChip = Number(val); state.chip = state.lastChip; }
+      coin();
+    }));
+
+
+    
+    // --- MONEY RAIN EFFECT ---
+    function moneyRain(){
+      const container = document.getElementById('moneyRain');
+      for(let i=0;i<15;i++){
+        const bill = document.createElement('div');
+        bill.className = 'bill';
+        bill.style.left = Math.random()*100+'vw';
+        bill.style.animationDuration = (2+Math.random()*2)+'s';
+        bill.textContent = '$$$';
+        container.appendChild(bill);
+        setTimeout(()=> bill.remove(), 4000);
+      }
+    }
+
+    // --- BOOSTED AUDIO SFX ---
+    function playSFX(url, boost=7) {
+      if (!state.sfxEnabled) return;
+      for (let i = 0; i < boost; i++) {
+        const audio = new Audio(url);
+        audio.volume = 1.0; // max volume
+        setTimeout(() => audio.play(), i * 50); // stack for perceived loudness
+      }
+    }
+
+    // --- TOGGLE AUTO TOP-UP ---
+    document.getElementById('toggleAuto').addEventListener('click', ()=>{
+      state.autoTopUp = !state.autoTopUp;
+      document.getElementById('toggleAuto').textContent = `Auto Top-Up: ${state.autoTopUp? 'ON':'OFF'}`;
+      document.getElementById('manualTopUp').style.display = state.autoTopUp? 'none':'inline-block';
+    });
+
+    document.getElementById('manualTopUp').addEventListener('click', ()=>{
+      if(state.bank < 2000){
+        state.bank = 2000;
+        toast(`Manual top-up: reset to $2000 💵`);
+        moneyRain();
+        updateHUD();
+      } else {
+        toast(`You already have $${fmt(state.bank)} or more!`);
+      }
+    });
+
+    // --- INIT ---
+    lsLoad();
+    updateHUD();
+    window.addEventListener('beforeunload', lsSave);
+  </script>
+  <div class="money-rain" id="moneyRain"></div>
+</body>
+</html>

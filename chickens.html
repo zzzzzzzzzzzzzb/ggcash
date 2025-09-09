@@ -1,0 +1,435 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>🐥 Chicken Cross (Fake Money)</title>
+  <style>
+    body {
+      font-family: 'Trebuchet MS', sans-serif;
+      margin: 0;
+      text-align: center;
+      overflow: hidden;
+      background: linear-gradient(to bottom, #87ceeb, #222);
+      animation: skyShift 30s infinite alternate;
+    }
+    @keyframes skyShift {
+      0% { background: linear-gradient(to bottom, #87ceeb, #222); }
+      100% { background: linear-gradient(to bottom, #111, #000); }
+    }
+    h1 {
+      margin: 10px 0;
+      color: #ffeb3b;
+      text-shadow: 0 0 10px #ffeb3b;
+    }
+    #ui {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(0,0,0,0.8);
+      padding: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.8);
+      z-index: 10;
+    }
+    #ui div { margin: 5px 0; }
+    button {
+      padding: 10px 20px;
+      margin: 5px;
+      font-size: 1em;
+      cursor: pointer;
+      border-radius: 12px;
+      border: none;
+      background: #333;
+      color: #fff;
+      box-shadow: 0 0 8px #00e5ff;
+      transition: transform 0.2s, background 0.2s;
+    }
+    button:hover { transform: scale(1.1); background: #555; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    #game {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100vh;
+      overflow-y: auto;
+    }
+    #world { padding-top: 180px; }
+    .lane {
+      width: 100%;
+      height: 70px;
+      border-bottom: 1px solid #444;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lane.grass { background: #2e7d32; }
+    .lane.road { background: #424242; }
+    .mult-label {
+      position: absolute;
+      left: 10px;
+      font-size: 1em;
+      color: gold;
+      text-shadow: 0 0 6px gold;
+    }
+    #chicken {
+      width: 45px;
+      height: 45px;
+      background: white;
+      border-radius: 12px;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      transition: top 0.4s ease, transform 0.3s;
+      z-index: 5;
+      box-shadow: 0 0 6px rgba(0,0,0,0.6);
+    }
+    #chicken.flap { transform: translateX(-50%) scale(1.1) rotate(-5deg); }
+    #chicken.fallen { transform: translateX(-50%) rotate(90deg) scale(1.1); opacity: 0.8; }
+    #chicken::before {
+      content: "";
+      position: absolute;
+      top: -12px;
+      left: 14px;
+      width: 14px;
+      height: 14px;
+      background: red;
+      border-radius: 50%;
+      box-shadow: 12px 0 red;
+    }
+    #chicken::after {
+      content: "";
+      position: absolute;
+      top: 16px;
+      right: -14px;
+      width: 0;
+      height: 0;
+      border-left: 16px solid orange;
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+    }
+    .eye {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      width: 6px;
+      height: 6px;
+      background: black;
+      border-radius: 50%;
+    }
+    .car {
+      width: 70px;
+      height: 45px;
+      background: red;
+      border-radius: 8px;
+      position: absolute;
+      top: 10px;
+      left: -90px;
+      animation: drive 1.2s linear forwards;
+      box-shadow: 0 0 10px rgba(255,255,255,0.8);
+    }
+    @keyframes drive {
+      from { left: -100px; }
+      to { left: 110%; }
+    }
+    #balance, #mult {
+      font-weight: bold;
+      color: #00e5ff;
+      text-shadow: 0 0 6px #00e5ff;
+    }
+    #mult.flash { animation: flash 0.6s; }
+    @keyframes flash {
+      0% { color: #fff; text-shadow: 0 0 10px #fff; }
+      100% { color: #00e5ff; text-shadow: 0 0 6px #00e5ff; }
+    }
+    #msg {
+      margin-top: 8px;
+      font-size: 1.2em;
+    }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <h1>🐥 Chicken Cross (Fake Money)</h1>
+    <div id="balance">Balance: $1,000</div>
+    <div id="mult">Multiplier: x1.00</div>
+    <div>
+      Bet: <input id="betInput" type="number" value="100" min="10" step="10" style="width:100px;">
+      <select id="difficulty">
+        <option value="easy">Easy</option>
+        <option value="medium" selected>Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+    </div>
+    <div>
+      <button onclick="startRound()">Start Round</button>
+      <button onclick="crossLane()" disabled>Cross Lane</button>
+      <button onclick="cashOut()" disabled>Cash Out</button>
+    </div>
+    <div>
+      <label style="color:white;">
+        <input type="checkbox" id="autoStartToggle"> Auto-Start Round
+      </label>
+    </div>
+    <div id="msg"></div>
+  </div>
+
+
+  <div id="game">
+    <div id="world"></div>
+  </div>
+
+
+  <audio id="hopSound" src="https://actions.google.com/sounds/v1/cartoon/wood_plank_flicks.ogg"></audio>
+  <audio id="crashSound" src="https://actions.google.com/sounds/v1/impacts/crash.ogg"></audio>
+  <audio id="cashSound" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+
+
+  <script>
+    let balance = 1000;
+    const minBalance = 1000;
+    const topUpAmount = 1000;
+    let bet = 100;
+    let currentMultiplier = 1;
+    let inRound = false;
+    let lanes = [];
+    let chickenLane = 0;
+
+
+    const balanceEl = document.getElementById('balance');
+    const multEl = document.getElementById('mult');
+    const worldEl = document.getElementById('world');
+    const msgEl = document.getElementById('msg');
+    const betInput = document.getElementById('betInput');
+    const diffInput = document.getElementById('difficulty');
+    const crossBtn = document.querySelector('button[onclick="crossLane()"]');
+    const cashBtn = document.querySelector('button[onclick="cashOut()"]');
+
+
+    const hopSound = document.getElementById('hopSound');
+    const crashSound = document.getElementById('crashSound');
+    const cashSound = document.getElementById('cashSound');
+
+
+    const difficulties = {
+      easy: { survival: 0.9, growth: 1.15, color: "lime" },
+      medium: { survival: 0.8, growth: 1.25, color: "orange" },
+      hard: { survival: 0.7, growth: 1.35, color: "red" }
+    };
+
+
+    function updateBalance(){ 
+      balanceEl.textContent = `Balance: $${balance.toLocaleString()}`; 
+      saveBalance(); // 🔥 save to Firebase whenever updated
+    }
+    function updateMultiplier(){ multEl.textContent = `Multiplier: x${currentMultiplier.toFixed(2)}`; }
+    function showMsg(txt, color="#eee"){ msgEl.textContent=txt; msgEl.style.color=color; }
+    function autoTopUp(){ balance=topUpAmount; updateBalance(); showMsg("💰 Auto Top-Up: Balance restored to $1,000!",'gold'); }
+
+
+    function buildWorld(){
+      worldEl.innerHTML="";
+      lanes=[];
+      const laneCount=40;
+      const diff=difficulties[diffInput.value];
+
+
+      for(let i=0;i<laneCount;i++){
+        const lane=document.createElement("div");
+        lane.className="lane " + (i%2===0?"grass":"road");
+
+
+        const multVal=Math.pow(diff.growth,i);
+        const lbl=document.createElement("div");
+        lbl.className="mult-label";
+        lbl.textContent="x"+multVal.toFixed(2);
+        lbl.style.color=diff.color;
+        lane.appendChild(lbl);
+
+
+        worldEl.appendChild(lane);
+        lanes.push(lane);
+      }
+
+
+      chickenLane=0;
+      const chick=document.createElement("div");
+      chick.id="chicken";
+
+
+      const eye=document.createElement("div");
+      eye.className="eye";
+      chick.appendChild(eye);
+
+
+      worldEl.appendChild(chick);
+      updateChickenPos();
+    }
+
+
+    function updateChickenPos(){
+      const chicken=document.getElementById("chicken");
+      if(!chicken) return;
+      const lane=lanes[chickenLane];
+      if(!lane) return;
+      chicken.style.top=lane.offsetTop+"px";
+    }
+
+
+    function autoScrollToChicken(){
+      const chicken=document.getElementById("chicken");
+      if(!chicken) return;
+      const target=chicken.offsetTop - (worldEl.clientHeight/2) + 70;
+      worldEl.scrollTo({ top: target, behavior: "smooth" });
+    }
+
+
+    function startRound(){
+      if(inRound) return;
+      bet=parseInt(betInput.value)||100;
+      if(balance<bet){ showMsg("Not enough cash!",'red'); return; }
+
+
+      inRound=true;
+      balance-=bet; updateBalance();
+      currentMultiplier=1; updateMultiplier();
+      showMsg("Round started. Cross lanes or cash out!",'cyan');
+
+
+      buildWorld();
+      updateChickenPos();
+      autoScrollToChicken();
+
+
+      crossBtn.disabled=false;
+      cashBtn.disabled=false;
+    }
+
+
+    function crossLane(){
+      if(!inRound) return;
+      const diff=difficulties[diffInput.value];
+      if(chickenLane>=lanes.length-1) return;
+
+
+      const chicken=document.getElementById("chicken");
+      chickenLane++;
+      chicken.classList.add("flap");
+      setTimeout(()=>chicken.classList.remove("flap"),300);
+
+
+      updateChickenPos();
+      autoScrollToChicken();
+      hopSound.play();
+
+
+      const safe=Math.random()<diff.survival;
+      if(!safe){
+        showMsg("💥 Chicken got hit! You lost the bet.",'red');
+        crashSound.play();
+
+
+        const car=document.createElement("div");
+        car.className="car";
+        car.style.background=randomCarColor();
+        lanes[chickenLane].appendChild(car);
+
+
+        chicken.classList.add("fallen");
+
+
+        inRound=false;
+        crossBtn.disabled=true;
+        cashBtn.disabled=true;
+        if(balance<minBalance) setTimeout(autoTopUp,500);
+
+
+        // 🔥 Auto-Start if enabled (0.55s)
+        const autoStart = document.getElementById("autoStartToggle").checked;
+        if(autoStart){
+          setTimeout(startRound, 550);
+        }
+        return;
+      }
+
+
+      currentMultiplier *= diff.growth;
+      updateMultiplier();
+      multEl.classList.add("flash");
+      setTimeout(()=>multEl.classList.remove("flash"),600);
+    }
+
+
+    function randomCarColor(){
+      const colors=["red","blue","yellow","purple","orange","pink"];
+      return colors[Math.floor(Math.random()*colors.length)];
+    }
+
+
+    function cashOut(){
+      if(!inRound) return;
+      const winnings=Math.floor(bet*currentMultiplier);
+      balance+=winnings; updateBalance();
+      showMsg(`✅ You cashed out: $${winnings}`,'lime');
+      cashSound.play();
+      inRound=false;
+      crossBtn.disabled=true;
+      cashBtn.disabled=true;
+      if(balance<minBalance) setTimeout(autoTopUp,500);
+    }
+
+
+    // --- 🔥 Firebase Integration ---
+  </script>
+
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js"></script>
+  <script>
+    // ⚠️ Replace this with your Firebase project config
+    const firebaseConfig = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+
+    // Use a fixed ID (or generate dynamically for multiple players)
+    const playerId = "player1";
+
+
+    async function loadBalance() {
+      const doc = await db.collection("players").doc(playerId).get();
+      if (doc.exists) {
+        balance = doc.data().balance;
+        balanceEl.textContent = `Balance: $${balance.toLocaleString()}`;
+        console.log("Loaded balance:", balance);
+      } else {
+        console.log("No balance found, starting fresh");
+        saveBalance();
+      }
+    }
+
+
+    async function saveBalance() {
+      await db.collection("players").doc(playerId).set({ balance });
+      console.log("Balance saved:", balance);
+    }
+
+
+    // Load balance when page starts
+    loadBalance();
+  </script>
+</body>
+</html>
